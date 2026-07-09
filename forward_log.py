@@ -1,23 +1,10 @@
 """
 Daily forward log: the live, out-of-sample record of the signal.
 
-Each run refreshes the input data, recomputes the signal exactly as the
-backtests do, and appends ONE row per data date to live/forward_log.csv.
-Rows are never modified after being written; the file is committed by a
-scheduled GitHub Action, so commit timestamps prove the signal was recorded
-before the returns it will later be scored against.
-
-Columns:
-  data_date        last date with complete on-chain data (UTC)
-  computed_at_utc  wall-clock time of computation
-  price_close      Coinbase BTC-USD close on data_date
-  data_age_days    days between data_date and run date (staleness guard)
-  score_base       7-feature composite
-  score_combined   9-feature composite (with 2 TDA landscape norms)
-  instability_z    TDA instability (mean z of the two L2 norms)
-  target_base      baseline long/flat target in {0,1}
-  target_combined  combined long/flat target in {0,1}
-  target_overlay   baseline x TDA sizing multiplier in {0, 0.5, 1}
+Run by .github/workflows/forward_log.yml at 06:30 UTC daily. Appends one row
+per data date to live/forward_log.csv; rows are never modified. CI commit
+timestamps prove each signal was recorded before the returns it is later
+scored against. See README ("Live forward log").
 
 Usage:
   python forward_log.py               # refresh data, compute, append
@@ -28,26 +15,26 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT / "src"))
+
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).parent
 LOG = ROOT / "live" / "forward_log.csv"
 
 
 def refresh_data() -> None:
-    for script in ["download_data.py", "fetch_prices.py"]:
-        print(f"-- running {script}")
-        subprocess.run([sys.executable, str(ROOT / script)], check=True)
-    # recompute TDA features from scratch (deterministic, ~1 min)
-    print("-- recomputing TDA features")
-    subprocess.run([sys.executable, str(ROOT / "tda_features.py")], check=True)
+    for script in [ROOT / "scripts" / "download_data.py",
+                   ROOT / "scripts" / "fetch_prices.py",
+                   ROOT / "src" / "tda_features.py"]:
+        print(f"-- running {script.name}")
+        subprocess.run([sys.executable, str(script)], check=True)
 
 
 def compute_row() -> dict:
-    from signal_model import load_panel, build_features, build_signal, rolling_zscore
-    from tda_backtest import load_tda, build_tda_features
-    from tda_overlay import instability, multiplier
+    from signal_model import load_panel, build_features, build_signal
+    from tda_features import load_tda, build_tda_features, instability, multiplier
 
     panel = load_panel()
     feats7 = build_features(panel)
@@ -59,7 +46,6 @@ def compute_row() -> dict:
     inst = instability(tda)
     mult = multiplier(inst)
 
-    # last date where the baseline score is computable
     t = score_base.dropna().index[-1]
     now = datetime.now(timezone.utc)
     tb = float(score_base.loc[t] > 0)

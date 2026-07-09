@@ -13,6 +13,11 @@ Pre-committed design, fixed before evaluation:
     1-day execution lag, 10 bps/side. Nodes with < 5 members get stat = NaN;
     days assigned to a NaN node inherit the previous position (no signal).
 """
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+RESULTS = Path(__file__).resolve().parents[1] / "results"
+
 import json
 import numpy as np
 import pandas as pd
@@ -119,7 +124,7 @@ def main():
            "causal_mapper": stats, "baseline_same_window": bstats,
            "buy_and_hold": bh_stats, "node_signal_ics": ics}
     print(json.dumps(out, indent=2))
-    json.dump(out, open("results/causal_mapper_results.json", "w"), indent=2)
+    json.dump(out, open(RESULTS / "causal_mapper_results.json", "w"), indent=2)
     return sig, strat, bstrat, bh
 
 if __name__ == "__main__":

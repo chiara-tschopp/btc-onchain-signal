@@ -24,8 +24,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-DATA_DIR = Path(__file__).parent / "data"
-RESULTS_DIR = Path(__file__).parent / "results"
+ROOT = Path(__file__).resolve().parents[1]
+DATA_DIR = ROOT / "data"
+RESULTS_DIR = ROOT / "results"
 
 Z_WINDOW = 90          # rolling z-score lookback (days)
 Z_CLIP = 3.0           # winsorize z-scores
@@ -162,6 +163,27 @@ def backtest_long_flat(
         "fee_bps_per_side": fee_bps,
     }
     return BacktestResult(strat, position.reindex(strat.index), equity, stats)
+
+
+def backtest_positions(target: pd.Series, price: pd.Series,
+                       fee_bps: float = FEE_BPS_PER_SIDE) -> dict:
+    """Generic fractional-position backtest; target(t) earns the t -> t+1 return."""
+    ret = np.log(price).diff()
+    position = target.shift(1)
+    turnover = position.diff().abs().fillna(0.0)
+    strat = (position * ret - turnover * fee_bps / 1e4).dropna()
+
+    def _stats(r):
+        eq = r.cumsum().apply(np.exp)
+        return {"cagr": float(np.exp(r.mean() * ANN) - 1),
+                "sharpe": float(r.mean() / r.std() * np.sqrt(ANN)),
+                "max_drawdown": float((eq / eq.cummax() - 1).min())}
+
+    return {"returns": strat, "position": position.reindex(strat.index),
+            "stats": _stats(strat) | {
+                "avg_exposure": float(position.reindex(strat.index).mean()),
+                "avg_daily_turnover": float(turnover.reindex(strat.index).mean()),
+                "n_days": int(len(strat))}}
 
 
 def information_coefficients(features: pd.DataFrame, price: pd.Series) -> pd.Series:

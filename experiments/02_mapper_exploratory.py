@@ -7,6 +7,11 @@ Pipeline: 7 oriented z-features -> lens = PCA(2) -> cover (10 cubes, 40%
 overlap) -> DBSCAN clustering per cube -> graph. Nodes are colored by the
 mean forward 5-day return of their member days.
 """
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+RESULTS = Path(__file__).resolve().parents[1] / "results"
+
 import numpy as np
 import pandas as pd
 import kmapper as km
@@ -38,10 +43,10 @@ def main():
             **{f"mean_{c}": feats.loc[idx, c].mean() for c in feats.columns},
         })
     summary = pd.DataFrame(rows).sort_values("fwd5d_mean")
-    summary.to_csv("results/mapper_node_summary.csv", index=False)
+    summary.to_csv(RESULTS / "mapper_node_summary.csv", index=False)
 
     color = np.nan_to_num(fwd5.values)
-    mapper.visualize(graph, path_html="results/mapper_regimes.html",
+    mapper.visualize(graph, path_html=str(RESULTS / "mapper_regimes.html"),
                      title="BTC on-chain regimes (Mapper, colored by fwd 5d return - IN-SAMPLE)",
                      color_values=color, color_function_name="fwd 5d log-return",
                      X=X, X_names=list(feats.columns),

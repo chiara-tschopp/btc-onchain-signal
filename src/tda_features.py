@@ -59,11 +59,34 @@ def compute_tda_features(price: pd.Series, features: pd.DataFrame,
             rows[t] = out
     return pd.DataFrame.from_dict(rows, orient="index").sort_index()
 
+# ---------------- shared TDA-signal helpers (used by experiments) ----------------
+from signal_model import rolling_zscore
+
+TDA_COLS = {"tda_ret_l2": -1, "tda_feat_l2": -1}   # prior signs
+
+def load_tda(path=None):
+    from signal_model import DATA_DIR
+    return pd.read_csv(path or DATA_DIR / "tda_features.csv",
+                       index_col=0, parse_dates=True)
+
+def build_tda_features(tda: pd.DataFrame) -> pd.DataFrame:
+    return pd.DataFrame({c: s * rolling_zscore(tda[c]) for c, s in TDA_COLS.items()})
+
+def instability(tda: pd.DataFrame) -> pd.Series:
+    z = pd.concat([rolling_zscore(tda[c]) for c in TDA_COLS], axis=1)
+    return z.mean(axis=1).rename("instability_z")
+
+def multiplier(z: pd.Series, z_full=1.0, z_zero=2.0) -> pd.Series:
+    m = pd.Series(np.select([z >= z_zero, z >= z_full], [0.0, 0.5], 1.0), index=z.index)
+    m[z.isna()] = np.nan
+    return m
+
+
 if __name__ == "__main__":
-    from signal_model import load_panel, build_features
+    from signal_model import load_panel, build_features, DATA_DIR
     panel = load_panel()
     feats = build_features(panel)
     tda = compute_tda_features(panel["price"], feats)
-    tda.to_csv("data/tda_features.csv")
+    tda.to_csv(DATA_DIR / "tda_features.csv")
     print(tda.describe().round(3).to_string())
     print(f"\nsaved {len(tda)} rows -> data/tda_features.csv")

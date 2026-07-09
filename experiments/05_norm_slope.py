@@ -13,13 +13,18 @@ statistic. Pre-committed design (no tuning):
       (2) combined composite: 7 on-chain + 2 slope features (replacing levels);
       (3) sizing overlay with slope-based instability, same 1/0.5/0 thresholds.
 """
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+RESULTS = Path(__file__).resolve().parents[1] / "results"
+
 import json
 import numpy as np
 import pandas as pd
 from signal_model import (load_panel, build_features, build_signal,
                           backtest_long_flat, rolling_zscore, ANN)
-from tda_backtest import load_tda
-from tda_overlay import multiplier, backtest_positions
+from tda_features import load_tda, multiplier
+from signal_model import backtest_positions
 
 SLOPE_W = 15
 NORMS = ["tda_ret_l2", "tda_feat_l2"]
@@ -91,7 +96,7 @@ def main():
                                   "zero": float((m == 0).mean())}},
     }
     print(json.dumps(out, indent=2))
-    json.dump(out, open("results/norm_slope_results.json", "w"), indent=2)
+    json.dump(out, open(RESULTS / "norm_slope_results.json", "w"), indent=2)
 
 if __name__ == "__main__":
     main()

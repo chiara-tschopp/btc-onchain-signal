@@ -34,23 +34,25 @@ Three things a reviewer should know up front:
 
 ```
 .
-├── signal_model.py        # baseline: features -> composite score -> long/flat backtest
-├── tda_features.py        # persistent homology: sliding-window Rips H1 -> landscape norms
-├── tda_backtest.py        # baseline vs TDA-only vs combined comparison
-├── mapper_analysis.py     # Mapper regime graph (exploratory, in-sample by design)
-├── tda_overlay.py         # experiment: TDA instability as position-sizing overlay
-├── causal_mapper.py       # experiment: walk-forward Mapper regime signal (negative result)
-├── norm_slope.py          # experiment: 15d norm slope vs level (negative result)
-├── hysteresis.py          # experiment: hysteresis band on the score (cost-dependent)
-├── download_data.py       # pulls the 9 on-chain JSONs from the source repo
-├── fetch_prices.py        # pulls BTC-USD daily closes from Coinbase (no API key)
-├── data/                  # committed snapshot: inputs are pinned so results reproduce
-│   ├── *.json             # on-chain metrics (CC BY 4.0, see Attribution)
-│   ├── btc_usd_coinbase_close.csv
-│   └── tda_features.csv   # derived; regenerate with tda_features.py (~1 min)
-├── forward_log.py         # daily live signal logger (run by GitHub Actions)
-├── live/forward_log.csv   # append-only out-of-sample record, committed daily by CI
-└── results/               # committed: stats (JSON), figures (PNG), Mapper HTML
+├── src/                       # shared engine (imported by everything)
+│   ├── signal_model.py        #   data loading, features, composite, backtests
+│   └── tda_features.py        #   persistent homology + TDA signal helpers
+├── experiments/               # one study per file, numbered chronologically
+│   ├── 01_tda_combined.py     #   baseline vs TDA-only vs combined
+│   ├── 02_mapper_exploratory.py  # Mapper regime graph (in-sample by design)
+│   ├── 03_tda_overlay.py      #   TDA sizing overlay (works: cuts drawdown)
+│   ├── 04_causal_mapper.py    #   walk-forward Mapper (negative result)
+│   ├── 05_norm_slope.py       #   norm slope vs level (negative result)
+│   ├── 06_hysteresis.py       #   hysteresis band (cost-regime dependent)
+│   └── 07_walkforward_combiner.py # fitted vs fit-free (tie; priors win on cost)
+├── scripts/                   # data acquisition
+│   ├── download_data.py       #   on-chain JSONs from the source repo
+│   └── fetch_prices.py        #   BTC-USD daily closes from Coinbase (no key)
+├── tests/test_engine.py       # pytest: fee/lag arithmetic, z-score causality
+├── forward_log.py             # daily live signal logger (run by GitHub Actions)
+├── live/forward_log.csv       # append-only out-of-sample record, committed by CI
+├── data/                      # committed snapshot: inputs pinned for reproducibility
+└── results/                   # committed: stats (JSON), figures (PNG), Mapper HTML
 ```
 
 Data is committed on purpose: the source repo already broke once (see below), so
@@ -138,7 +140,7 @@ experiment below.
 
 ### Experiment: TDA as a position-sizing overlay
 
-`tda_overlay.py`. Hypothesis pre-committed before evaluation: TDA's information is
+`experiments/03_tda_overlay.py`. Hypothesis pre-committed before evaluation: TDA's information is
 at ~monthly horizon, so instead of voting in the daily composite it should scale
 position *size*. Rules fixed in advance (no tuning): instability = mean rolling
 z-score of the two landscape L2 norms; size multiplier 1.0 below z = +1, 0.5 in
@@ -169,7 +171,7 @@ trust.
 
 ### Experiment: causal Mapper regime signal — a negative result
 
-`causal_mapper.py`. The exploratory Mapper showed regime nodes with forward
+`experiments/04_causal_mapper.py`. The exploratory Mapper showed regime nodes with forward
 5-day returns spanning −3.2% to +3.0% — but in-sample. This experiment tests the
 causal version, pre-committed: identical Mapper hyperparameters (no retuning),
 expanding window refit every 63 days (min 500 days), node statistic = training-only
@@ -195,7 +197,7 @@ unsupervised clusters does not survive walk-forward evaluation here.
 
 ### Experiment: norm slope instead of level — a negative result
 
-`norm_slope.py`. Gidea & Katz's published statistic is the *growth* of the
+`experiments/05_norm_slope.py`. Gidea & Katz's published statistic is the *growth* of the
 landscape norms ahead of crashes, so the derivative is a natural variant.
 Pre-committed: 15-day OLS slope of each L2 norm, sign −1, same z-scoring;
 evaluated on the same three tests as the level version.
@@ -218,7 +220,7 @@ would be data mining, so it is left as a documented non-result.
 
 ### Experiment: hysteresis band — cost-regime dependent, headline mildly negative
 
-`hysteresis.py`. The binary rule flips whenever the score crosses zero
+`experiments/06_hysteresis.py`. The binary rule flips whenever the score crosses zero
 (~0.26 trades/day). Pre-committed: long above +0.10, flat below −0.10, hold in
 between; sensitivity grid (bands 0.05/0.10/0.20 × fees 10/20 bps) declared in
 advance and reported in full.
@@ -252,6 +254,28 @@ the returns it will later be scored against. This is the record no backtest can
 substitute for. The daily data refresh stays ephemeral in CI — only the log is
 committed, so the repo's pinned input snapshot stays pinned.
 
+### Experiment: walk-forward fitted combiner — fitting does not beat the priors
+
+`experiments/07_walkforward_combiner.py`. The capstone question: with ~1,300
+daily observations, does *fitting* the feature weights beat equal weights with
+economic prior signs? Pre-committed: logistic regression (sklearn defaults) on
+the same 9 oriented z-features, expanding window (min 500 days), refit every
+63 days, long when P(up) > 0.5.
+
+Result (Sep 2024 – Jul 2026, identical dates, net of costs): **Sharpe 0.62 vs
+0.63** for the fit-free composite — a tie — with 60% higher turnover
+(0.40 vs 0.25 trades/day). The coefficient evolution explains it: across the 11
+refits the fit agrees with the prior 100% of the time exactly where the sample
+IC is strong (stablecoin netflow, ΔOI), disagrees 100% of the time where the
+prior failed in this sample (exchange netflow, funding), and flips sign
+unstably everywhere else (18–46% agreement) — i.e. the model relearns what the
+ICs already showed and adds noise where there is nothing to learn.
+
+![Fitted combiner vs fit-free](results/walkforward_combiner.png)
+
+Conclusion: at this sample size, informed priors are as good as fitting, and
+cheaper in turnover. This is why the fit-free baseline is the headline model.
+
 ## Honest limitations
 
 - ~1,300 daily observations ≈ 1.5 regimes; nothing here is statistically settled.
@@ -265,24 +289,20 @@ committed, so the repo's pinned input snapshot stays pinned.
 
 ## Next steps
 
-Vol-targeted sizing; walk-forward fitted combiner benchmarked against the fit-free
-baseline. (Done: TDA sizing overlay; causal Mapper — negative; norm slope —
-negative; hysteresis band — cost-regime dependent.)
+Vol-targeted sizing; significance layer (block bootstrap + deflated Sharpe).
+(Done: TDA sizing overlay; causal Mapper — negative; norm slope — negative;
+hysteresis — cost-dependent; fitted combiner — tie, priors win on cost.)
 
 ## Reproduce
 
 ```bash
 pip install -r requirements.txt
-python download_data.py    # refresh on-chain JSONs (optional; snapshot committed)
-python fetch_prices.py     # refresh Coinbase closes (optional)
-python signal_model.py     # baseline: ICs + stats -> results/
-python tda_features.py     # persistence features -> data/ (~1 min)
-python tda_backtest.py     # baseline vs TDA comparison -> results/
-python mapper_analysis.py  # Mapper regime map -> results/
-python tda_overlay.py      # TDA sizing overlay experiment -> results/
-python causal_mapper.py    # walk-forward Mapper regime signal (negative result)
-python norm_slope.py       # norm slope vs level (negative result)
-python hysteresis.py       # hysteresis band: cost-regime dependent
+python -m pytest tests/                    # engine unit tests
+python scripts/download_data.py            # refresh on-chain JSONs (optional)
+python scripts/fetch_prices.py             # refresh Coinbase closes (optional)
+python src/signal_model.py                 # baseline: ICs + stats -> results/
+python src/tda_features.py                 # regenerate TDA features (~1 min)
+python experiments/01_tda_combined.py      # then any experiment, in any order
 ```
 
 Python ≥ 3.10. Deterministic given the committed data snapshot.

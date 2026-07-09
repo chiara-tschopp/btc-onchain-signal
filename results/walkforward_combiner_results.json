@@ -1,0 +1,36 @@
+{
+  "common_window": "2024-09-02 -> 2026-07-07 (674d)",
+  "walkforward_logit": {
+    "cagr": 0.2239,
+    "sharpe": 0.6217,
+    "max_drawdown": -0.2764,
+    "avg_exposure": 0.5282,
+    "avg_daily_turnover": 0.3961,
+    "n_days": 674
+  },
+  "fitfree_composite_same_window": {
+    "cagr": 0.2276,
+    "sharpe": 0.634,
+    "max_drawdown": -0.2849,
+    "avg_exposure": 0.5089,
+    "avg_daily_turnover": 0.2463,
+    "n_days": 674
+  },
+  "buy_and_hold": {
+    "cagr": 0.0556,
+    "sharpe": 0.1202,
+    "max_drawdown": -0.5308
+  },
+  "share_refits_coef_agrees_with_prior": {
+    "btc_exchange_netflow": 0.0,
+    "stablecoin_exchange_netflow": 1.0,
+    "btc_funding_rates": 0.0,
+    "btc_open_interest": 1.0,
+    "btc_taker_buy_sell_ratio": 0.909,
+    "btc_coinbase_premium_index": 0.182,
+    "btc_mvrv_ratio": 0.364,
+    "tda_ret_l2": 0.455,
+    "tda_feat_l2": 0.364
+  },
+  "n_refits": 11
+}

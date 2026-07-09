@@ -12,11 +12,16 @@ Pre-committed design (fixed before evaluation):
     from): b in {0.05, 0.10, 0.20} x fees in {10, 20} bps.
   - Score: the baseline 7-feature composite, unchanged.
 """
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+RESULTS = Path(__file__).resolve().parents[1] / "results"
+
 import json
 import numpy as np
 import pandas as pd
 from signal_model import load_panel, build_features, build_signal, ANN
-from tda_overlay import backtest_positions
+from signal_model import backtest_positions
 
 BANDS = [0.05, 0.10, 0.20]
 FEES = [10, 20]
@@ -52,7 +57,7 @@ def main():
     out = {"headline": f"band={HEADLINE[0]}, fee={HEADLINE[1]}bps (pre-committed)",
            "grid": grid}
     print(json.dumps(out, indent=2))
-    json.dump(out, open("results/hysteresis_results.json", "w"), indent=2)
+    json.dump(out, open(RESULTS / "hysteresis_results.json", "w"), indent=2)
 
 if __name__ == "__main__":
     main()
