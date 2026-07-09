@@ -1,0 +1,10 @@
+{
+  "tda_ret_l1":0.0046313032,
+  "tda_ret_l2":-0.0017022525,
+  "tda_ret_maxpers":-0.0030085109,
+  "tda_feat_l1":0.0046671351,
+  "tda_feat_l2":0.004408943,
+  "tda_only_composite":0.0062648675,
+  "combined_composite":0.0265004662,
+  "baseline_composite":0.0286090648
+}

@@ -1,0 +1,10 @@
+{
+  "btc_exchange_netflow":-0.0386426526,
+  "stablecoin_exchange_netflow":0.0544494104,
+  "btc_funding_rates":-0.0122919145,
+  "btc_open_interest":0.0509762081,
+  "btc_taker_buy_sell_ratio":0.0163568233,
+  "btc_coinbase_premium_index":0.0371372614,
+  "btc_mvrv_ratio":-0.0229232192,
+  "composite":0.0286090648
+}
