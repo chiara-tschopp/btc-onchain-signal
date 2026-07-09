@@ -40,6 +40,7 @@ Three things a reviewer should know up front:
 ├── mapper_analysis.py     # Mapper regime graph (exploratory, in-sample by design)
 ├── tda_overlay.py         # experiment: TDA instability as position-sizing overlay
 ├── causal_mapper.py       # experiment: walk-forward Mapper regime signal (negative result)
+├── norm_slope.py          # experiment: 15d norm slope vs level (negative result)
 ├── download_data.py       # pulls the 9 on-chain JSONs from the source repo
 ├── fetch_prices.py        # pulls BTC-USD daily closes from Coinbase (no API key)
 ├── data/                  # committed snapshot: inputs are pinned so results reproduce
@@ -189,6 +190,29 @@ agreement), so this is a genuine property of the approach, not leakage. Conclusi
 Mapper stays an exploratory tool in this project; regime *return* forecasting from
 unsupervised clusters does not survive walk-forward evaluation here.
 
+### Experiment: norm slope instead of level — a negative result
+
+`norm_slope.py`. Gidea & Katz's published statistic is the *growth* of the
+landscape norms ahead of crashes, so the derivative is a natural variant.
+Pre-committed: 15-day OLS slope of each L2 norm, sign −1, same z-scoring;
+evaluated on the same three tests as the level version.
+
+The slope loses on all three. ICs are weaker at every horizon (21d: 0.057/0.073
+vs 0.064/0.101 for the levels, and ~0 at 5–10d where the feature-cloud level
+already shows 0.02–0.06); the combined composite drops to Sharpe 0.34 (vs 0.85
+with levels); the slope-based sizing overlay *hurts* (Sharpe 0.60 vs 0.67
+baseline on identical dates, with no drawdown benefit). The pre-selloff
+elevation is also fainter (+0.15σ vs the level's +0.31σ).
+
+![IC profile: level vs slope](results/norm_slope_ic_profile.png)
+
+Interpretation: each norm is already a smooth statistic of a 60-day window, so
+its 15-day difference mostly amplifies estimation noise while discarding the
+persistent elevation that carries the warning. In this sample the *level* is the
+early-warning variable; the published "growth" effect, if present, likely lives
+at longer differencing horizons than tested here — testing more horizons now
+would be data mining, so it is left as a documented non-result.
+
 ## Honest limitations
 
 - ~1,300 daily observations ≈ 1.5 regimes; nothing here is statistically settled.
@@ -204,7 +228,7 @@ unsupervised clusters does not survive walk-forward evaluation here.
 
 Hysteresis band on the score; vol-targeted sizing; walk-forward fitted combiner
 benchmarked against the fit-free baseline.
-(TDA sizing overlay: done. Causal Mapper: done, negative result — see above.)
+(Done: TDA sizing overlay; causal Mapper — negative; norm slope — negative.)
 
 ## Reproduce
 
@@ -218,6 +242,7 @@ python tda_backtest.py     # baseline vs TDA comparison -> results/
 python mapper_analysis.py  # Mapper regime map -> results/
 python tda_overlay.py      # TDA sizing overlay experiment -> results/
 python causal_mapper.py    # walk-forward Mapper regime signal (negative result)
+python norm_slope.py       # norm slope vs level (negative result)
 ```
 
 Python ≥ 3.10. Deterministic given the committed data snapshot.
