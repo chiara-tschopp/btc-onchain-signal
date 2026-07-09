@@ -38,6 +38,8 @@ Three things a reviewer should know up front:
 ├── tda_features.py        # persistent homology: sliding-window Rips H1 -> landscape norms
 ├── tda_backtest.py        # baseline vs TDA-only vs combined comparison
 ├── mapper_analysis.py     # Mapper regime graph (exploratory, in-sample by design)
+├── tda_overlay.py         # experiment: TDA instability as position-sizing overlay
+├── causal_mapper.py       # experiment: walk-forward Mapper regime signal (negative result)
 ├── download_data.py       # pulls the 9 on-chain JSONs from the source repo
 ├── fetch_prices.py        # pulls BTC-USD daily closes from Coinbase (no API key)
 ├── data/                  # committed snapshot: inputs are pinned so results reproduce
@@ -127,7 +129,65 @@ Findings, as measured:
 forward 5-day returns span −3.2% to +3.0%. See `results/mapper_regimes.html`
 (interactive) and `results/mapper_node_summary.csv`. The graph is fit on full
 history, so it is hypothesis generation — wiring it into the backtest would be
-look-ahead bias. The causal version (walk-forward node assignment) is future work.
+look-ahead bias. The causal version was subsequently tested — see the negative-result
+experiment below.
+
+### Experiment: TDA as a position-sizing overlay
+
+`tda_overlay.py`. Hypothesis pre-committed before evaluation: TDA's information is
+at ~monthly horizon, so instead of voting in the daily composite it should scale
+position *size*. Rules fixed in advance (no tuning): instability = mean rolling
+z-score of the two landscape L2 norms; size multiplier 1.0 below z = +1, 0.5 in
+[+1, +2), 0.0 at/above +2, applied to the baseline long/flat target.
+
+Fair comparison, identical dates (Mar 2023 – Jul 2026, net of costs):
+
+| | Overlay | Baseline | Buy & hold |
+|---|---|---|---|
+| Sharpe | 0.71 | 0.70 | 0.60 |
+| CAGR | 24.9% | 25.3% | 32.4% |
+| Max drawdown | **−23.3%** | −30.6% | −53.1% |
+
+![Overlay equity and drawdown](results/tda_overlay_equity.png)
+
+Read: risk-adjusted return unchanged, max drawdown cut by 7 pp — the overlay
+behaves as a risk overlay should, and its benefit concentrates in the 2026 selloff.
+The multiplier binds rarely (13% of days at half size, <1% at zero), so this is a
+tail-risk trim, not a re-design.
+
+**Vol-residual diagnostic** (is TDA just repackaged volatility?): Spearman
+correlation of the norms with 20-day realized vol is ≈ 0 (−0.03 and −0.17), and the
+21-day ICs survive residualizing on vol (0.064 → 0.062; 0.101 → 0.092). The
+topological signal is not a volatility proxy. One measurement honesty note: raw
+norm *levels* show a much larger 21d IC (~0.24), but that is trend-inflated
+(non-stationary levels vs drifting returns); the z-scored numbers are the ones to
+trust.
+
+### Experiment: causal Mapper regime signal — a negative result
+
+`causal_mapper.py`. The exploratory Mapper showed regime nodes with forward
+5-day returns spanning −3.2% to +3.0% — but in-sample. This experiment tests the
+causal version, pre-committed: identical Mapper hyperparameters (no retuning),
+expanding window refit every 63 days (min 500 days), node statistic = training-only
+mean forward 5-day return (final 5 training days excluded as their forward returns
+are unknown at refit), live days assigned to the nearest node centroid, long if the
+node's training stat is positive.
+
+Result (Jun 2024 – Jul 2026, identical dates, net of costs): **Sharpe −0.41** vs
+baseline +0.52 and buy-and-hold −0.07. The node signal's Spearman ICs are negative
+at every horizon (−0.03 at 1d, −0.08 at 5d, **−0.16 at 21d**): days assigned to
+historically-bullish regimes went on to *underperform*.
+
+![Causal Mapper equity](results/causal_mapper_equity.png)
+
+Diagnosis: with ~40 nodes over 500–1,200 training days, each node's mean forward
+return is estimated from ~25 noisy observations — picking the sign of that mean is
+fitting noise, and the systematically negative out-of-sample IC suggests the noise
+mean-reverts (regimes persist as *locations* in feature space; their return premia
+do not). Causality was verified by truncated-data recomputation (100% signal
+agreement), so this is a genuine property of the approach, not leakage. Conclusion:
+Mapper stays an exploratory tool in this project; regime *return* forecasting from
+unsupervised clusters does not survive walk-forward evaluation here.
 
 ## Honest limitations
 
@@ -142,10 +202,9 @@ look-ahead bias. The causal version (walk-forward node assignment) is future wor
 
 ## Next steps
 
-Hysteresis band on the score; vol-targeted sizing; TDA as position-sizing overlay at
-its actual (21-day) horizon, with a volatility-residual check to confirm the norms
-are not repackaged realized vol; walk-forward fitted combiner benchmarked against
-this fit-free baseline; causal Mapper regime assignment.
+Hysteresis band on the score; vol-targeted sizing; walk-forward fitted combiner
+benchmarked against the fit-free baseline.
+(TDA sizing overlay: done. Causal Mapper: done, negative result — see above.)
 
 ## Reproduce
 
@@ -157,6 +216,8 @@ python signal_model.py     # baseline: ICs + stats -> results/
 python tda_features.py     # persistence features -> data/ (~1 min)
 python tda_backtest.py     # baseline vs TDA comparison -> results/
 python mapper_analysis.py  # Mapper regime map -> results/
+python tda_overlay.py      # TDA sizing overlay experiment -> results/
+python causal_mapper.py    # walk-forward Mapper regime signal (negative result)
 ```
 
 Python ≥ 3.10. Deterministic given the committed data snapshot.

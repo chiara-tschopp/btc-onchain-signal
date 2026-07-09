@@ -1,0 +1,42 @@
+{
+  "baseline_long_flat": {
+    "cagr": 0.2922,
+    "sharpe": 0.7973,
+    "max_drawdown": -0.3057,
+    "avg_exposure": 0.4878,
+    "avg_daily_turnover": 0.2553,
+    "n_days": 1269
+  },
+  "tda_sizing_overlay": {
+    "cagr": 0.2492,
+    "sharpe": 0.7068,
+    "max_drawdown": -0.2333,
+    "avg_exposure": 0.469,
+    "avg_daily_turnover": 0.2519,
+    "n_days": 1211
+  },
+  "buy_and_hold_common_window": {
+    "cagr": 0.3239,
+    "sharpe": 0.6049,
+    "max_drawdown": -0.5308
+  },
+  "overlay_rules": {
+    "z_full_below": 1.0,
+    "z_zero_at": 2.0,
+    "share_days_full": 0.7849544072948328,
+    "share_days_half": 0.128419452887538,
+    "share_days_zero": 0.007598784194528876
+  },
+  "vol_residual_diagnostic": {
+    "tda_ret_l2": {
+      "spearman_corr_with_realized_vol": -0.032,
+      "ic21_raw_oriented": 0.2365,
+      "ic21_vol_residual_oriented": 0.2308
+    },
+    "tda_feat_l2": {
+      "spearman_corr_with_realized_vol": -0.173,
+      "ic21_raw_oriented": 0.1341,
+      "ic21_vol_residual_oriented": 0.1159
+    }
+  }
+}

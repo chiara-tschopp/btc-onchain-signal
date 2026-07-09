@@ -1,0 +1,29 @@
+{
+  "common_window": "2024-06-01 -> 2026-07-07 (767d)",
+  "causal_mapper": {
+    "cagr": -0.1548,
+    "sharpe": -0.4063,
+    "max_drawdown": -0.5216,
+    "time_in_market": 0.7562,
+    "avg_daily_turnover": 0.2881,
+    "n_days": 767
+  },
+  "baseline_same_window": {
+    "cagr": 0.2003,
+    "sharpe": 0.5232,
+    "max_drawdown": -0.3057,
+    "time_in_market": 0.5711,
+    "avg_daily_turnover": 0.2464,
+    "n_days": 767
+  },
+  "buy_and_hold": {
+    "cagr": -0.0298,
+    "sharpe": -0.0659,
+    "max_drawdown": -0.5308
+  },
+  "node_signal_ics": {
+    "ic_1d": -0.0302,
+    "ic_5d": -0.0757,
+    "ic_21d": -0.1591
+  }
+}

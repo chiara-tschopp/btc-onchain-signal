@@ -1,0 +1,28 @@
+{
+  "common_window": "2023-03-16 -> 2026-07-08 (1211d)",
+  "baseline": {
+    "cagr": 0.2527,
+    "sharpe": 0.6976,
+    "max_dd": -0.3057
+  },
+  "overlay": {
+    "cagr": 0.2492,
+    "sharpe": 0.7068,
+    "max_dd": -0.2333
+  },
+  "buy_and_hold": {
+    "cagr": 0.3239,
+    "sharpe": 0.6049,
+    "max_dd": -0.5308
+  },
+  "stationary_ic_diagnostic": {
+    "tda_ret_l2": {
+      "ic21_zscore_raw": 0.0636,
+      "ic21_zscore_volresid": 0.0619
+    },
+    "tda_feat_l2": {
+      "ic21_zscore_raw": 0.1006,
+      "ic21_zscore_volresid": 0.0916
+    }
+  }
+}
