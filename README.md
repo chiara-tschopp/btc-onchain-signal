@@ -41,6 +41,7 @@ Three things a reviewer should know up front:
 ├── tda_overlay.py         # experiment: TDA instability as position-sizing overlay
 ├── causal_mapper.py       # experiment: walk-forward Mapper regime signal (negative result)
 ├── norm_slope.py          # experiment: 15d norm slope vs level (negative result)
+├── hysteresis.py          # experiment: hysteresis band on the score (cost-dependent)
 ├── download_data.py       # pulls the 9 on-chain JSONs from the source repo
 ├── fetch_prices.py        # pulls BTC-USD daily closes from Coinbase (no API key)
 ├── data/                  # committed snapshot: inputs are pinned so results reproduce
@@ -213,22 +214,44 @@ early-warning variable; the published "growth" effect, if present, likely lives
 at longer differencing horizons than tested here — testing more horizons now
 would be data mining, so it is left as a documented non-result.
 
+### Experiment: hysteresis band — cost-regime dependent, headline mildly negative
+
+`hysteresis.py`. The binary rule flips whenever the score crosses zero
+(~0.26 trades/day). Pre-committed: long above +0.10, flat below −0.10, hold in
+between; sensitivity grid (bands 0.05/0.10/0.20 × fees 10/20 bps) declared in
+advance and reported in full.
+
+At the pre-committed parameters (band 0.10, 10 bps) the band **slightly hurts**:
+net Sharpe 0.77 vs 0.80, even though turnover drops 32% (0.26 → 0.17/day). The
+zero-fee decomposition explains why: gross Sharpe falls from 1.09 to 0.96 —
+delayed entries/exits cost more than the fees saved at this cost level. At
+20 bps the picture flips: every band beats the baseline (0.52/0.57/0.82 vs
+0.51), because fee savings dominate.
+
+![Sharpe vs band width](results/hysteresis_sharpe_vs_band.png)
+
+The 0.20 band looks excellent net (0.94 at 10 bps) but is **not** claimed: it was
+not the pre-committed value, and its gross loss is non-monotonic in band width
+(0.96 at 0.10 vs 1.06 at 0.20) — a noise signature, not structure. Conclusion:
+at ~10 bps costs, trade the signal directly; hysteresis earns its keep as costs
+rise. A live deployment paying taker fees plus impact would revisit this.
+
 ## Honest limitations
 
 - ~1,300 daily observations ≈ 1.5 regimes; nothing here is statistically settled.
 - Daily on-chain data finalizes at the UTC close; live execution carries data latency
   the backtest ignores.
-- Turnover (~0.25 flips/day) is high for a binary daily rule; hysteresis is the
-  obvious first fix.
+- Turnover (~0.25 flips/day) is high for a binary daily rule; the hysteresis
+  experiment (below/above) shows a band only pays for itself at ~20 bps+ costs.
 - With ~10 TDA variants available, trying all and keeping the best would be data
   mining. Only the two pre-committed hypotheses (landscape norms of the two clouds,
   sign −1) were evaluated and reported.
 
 ## Next steps
 
-Hysteresis band on the score; vol-targeted sizing; walk-forward fitted combiner
-benchmarked against the fit-free baseline.
-(Done: TDA sizing overlay; causal Mapper — negative; norm slope — negative.)
+Vol-targeted sizing; walk-forward fitted combiner benchmarked against the fit-free
+baseline. (Done: TDA sizing overlay; causal Mapper — negative; norm slope —
+negative; hysteresis band — cost-regime dependent.)
 
 ## Reproduce
 
@@ -243,6 +266,7 @@ python mapper_analysis.py  # Mapper regime map -> results/
 python tda_overlay.py      # TDA sizing overlay experiment -> results/
 python causal_mapper.py    # walk-forward Mapper regime signal (negative result)
 python norm_slope.py       # norm slope vs level (negative result)
+python hysteresis.py       # hysteresis band: cost-regime dependent
 ```
 
 Python ≥ 3.10. Deterministic given the committed data snapshot.

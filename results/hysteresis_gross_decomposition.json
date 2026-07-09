@@ -1,0 +1,14 @@
+{
+  "baseline": {
+    "gross_sharpe": 1.0876,
+    "gross_cagr": 0.4184
+  },
+  "band_0.1": {
+    "gross_sharpe": 0.9632,
+    "gross_cagr": 0.3639
+  },
+  "band_0.2": {
+    "gross_sharpe": 1.0575,
+    "gross_cagr": 0.4155
+  }
+}
