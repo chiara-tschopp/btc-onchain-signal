@@ -48,6 +48,8 @@ Three things a reviewer should know up front:
 │   ├── *.json             # on-chain metrics (CC BY 4.0, see Attribution)
 │   ├── btc_usd_coinbase_close.csv
 │   └── tda_features.csv   # derived; regenerate with tda_features.py (~1 min)
+├── forward_log.py         # daily live signal logger (run by GitHub Actions)
+├── live/forward_log.csv   # append-only out-of-sample record, committed daily by CI
 └── results/               # committed: stats (JSON), figures (PNG), Mapper HTML
 ```
 
@@ -235,6 +237,20 @@ not the pre-committed value, and its gross loss is non-monotonic in band width
 (0.96 at 0.10 vs 1.06 at 0.20) — a noise signature, not structure. Conclusion:
 at ~10 bps costs, trade the signal directly; hysteresis earns its keep as costs
 rise. A live deployment paying taker fees plus impact would revisit this.
+
+## Live forward log (true out-of-sample record)
+
+`forward_log.py` + `.github/workflows/forward_log.yml`. Every day at 06:30 UTC a
+GitHub Action refreshes the data, recomputes the signal exactly as the backtests
+do, and appends one row to [`live/forward_log.csv`](live/forward_log.csv): the
+composite scores, the TDA instability reading, and the resulting position targets
+(baseline, combined, sizing overlay). Rows are never edited after being written.
+
+Because each row is committed by the CI bot on the day it is computed, the git
+history is a tamper-evident timestamp: the signal is provably recorded *before*
+the returns it will later be scored against. This is the record no backtest can
+substitute for. The daily data refresh stays ephemeral in CI — only the log is
+committed, so the repo's pinned input snapshot stays pinned.
 
 ## Honest limitations
 

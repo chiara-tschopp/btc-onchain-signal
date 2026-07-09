@@ -1,0 +1,38 @@
+name: Daily forward log
+
+on:
+  schedule:
+    - cron: "30 6 * * *"   # 06:30 UTC daily, after the on-chain source updates
+  workflow_dispatch: {}      # allow manual runs from the Actions tab
+
+permissions:
+  contents: write
+
+jobs:
+  log:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Refresh data and compute signal
+        run: python forward_log.py
+
+      - name: Commit log entry
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add live/forward_log.csv
+          if git diff --staged --quiet; then
+            echo "no new row - nothing to commit"
+          else
+            git commit -m "forward log: $(date -u +%F)"
+            git push
+          fi
