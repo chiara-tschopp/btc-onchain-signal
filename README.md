@@ -19,7 +19,7 @@ and negative results reported instead of tuned away.
 
 ![Equity curves](results/tda_equity_comparison.png)
 
-Three things a reviewer should know up front:
+Four things a reviewer should know up front:
 
 1. **The data source's price proxy silently broke in 2026** — reserve_usd is computed
    with a frozen constant (88,847.1) all year. Caught by cross-validating against
@@ -29,6 +29,9 @@ Three things a reviewer should know up front:
    in-sample fitting.
 3. **TDA has zero 1-day predictive power (IC ≈ 0) but real 21-day power (IC 0.06–0.10)**
    — an early-warning indicator, not short-horizon alpha, consistent with Gidea & Katz (2018).
+4. **None of the Sharpe differences are statistically significant** (block bootstrap
+   p ≥ 0.69; deflated Sharpe ≈ 0.65). The headline table is descriptive, not proof —
+   quantified in the significance experiment below.
 
 ## Repository map
 
@@ -44,7 +47,8 @@ Three things a reviewer should know up front:
 │   ├── 04_causal_mapper.py    #   walk-forward Mapper (negative result)
 │   ├── 05_norm_slope.py       #   norm slope vs level (negative result)
 │   ├── 06_hysteresis.py       #   hysteresis band (cost-regime dependent)
-│   └── 07_walkforward_combiner.py # fitted vs fit-free (tie; priors win on cost)
+│   ├── 07_walkforward_combiner.py # fitted vs fit-free (tie; priors win on cost)
+│   └── 08_significance.py     #   block bootstrap + deflated Sharpe (nothing significant)
 ├── scripts/                   # data acquisition
 │   ├── download_data.py       #   on-chain JSONs from the source repo
 │   └── fetch_prices.py        #   BTC-USD daily closes from Coinbase (no key)
@@ -276,9 +280,38 @@ ICs already showed and adds noise where there is nothing to learn.
 Conclusion: at this sample size, informed priors are as good as fitting, and
 cheaper in turnover. This is why the fit-free baseline is the headline model.
 
+### Experiment: significance layer — none of it is statistically settled
+
+`experiments/08_significance.py`. Every Sharpe comparison in this repo,
+stress-tested. Pre-committed: circular block bootstrap (21-day blocks,
+B = 10,000, seed 0) on jointly resampled daily returns, plus the Probabilistic
+and Deflated Sharpe Ratios (Bailey & López de Prado 2014) with the deflation
+benchmark built from the 14 strategy variants this repo actually evaluated.
+
+| Comparison | ΔSharpe | 95% CI | p (two-sided) |
+|---|---|---|---|
+| Baseline vs buy & hold | +0.14 | [−0.65, +0.93] | 0.69 |
+| Combined (+TDA) vs baseline | +0.05 | [−0.43, +0.53] | 0.85 |
+| Overlay vs baseline | +0.01 | [−0.16, +0.18] | 0.90 |
+
+![Bootstrap distributions](results/significance_bootstrap.png)
+
+PSR (probability the true Sharpe exceeds zero): baseline 93%, combined 95% —
+suggestive, short of the conventional 97.5% bar. Deflated Sharpe: with 14
+trials on this sample, *pure noise* would be expected to produce a max Sharpe
+of ≈ 0.60 annualized; the probability that baseline/combined exceed that
+noise benchmark is only 65%/68%.
+
+The honest read of the whole repo, quantified: 3.6 years of daily data cannot
+distinguish Sharpe differences of this size. Every equity-curve comparison
+above is *descriptive*; the drawdown reductions and the sign/horizon structure
+of the ICs are the more robust findings. This is precisely why the live
+forward log exists — accumulating the only evidence that can settle it.
+
 ## Honest limitations
 
-- ~1,300 daily observations ≈ 1.5 regimes; nothing here is statistically settled.
+- ~1,300 daily observations ≈ 1.5 regimes; nothing here is statistically settled —
+  now quantified in the significance experiment (bootstrap p ≥ 0.69 throughout).
 - Daily on-chain data finalizes at the UTC close; live execution carries data latency
   the backtest ignores.
 - Turnover (~0.25 flips/day) is high for a binary daily rule; the hysteresis
@@ -289,9 +322,9 @@ cheaper in turnover. This is why the fit-free baseline is the headline model.
 
 ## Next steps
 
-Vol-targeted sizing; significance layer (block bootstrap + deflated Sharpe).
-(Done: TDA sizing overlay; causal Mapper — negative; norm slope — negative;
-hysteresis — cost-dependent; fitted combiner — tie, priors win on cost.)
+Vol-targeted sizing. (Done: TDA sizing overlay; causal Mapper — negative;
+norm slope — negative; hysteresis — cost-dependent; fitted combiner — tie;
+significance layer — nothing statistically settled, as expected.)
 
 ## Reproduce
 

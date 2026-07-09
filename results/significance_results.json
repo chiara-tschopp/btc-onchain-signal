@@ -1,0 +1,42 @@
+{
+  "block_bootstrap": {
+    "baseline_vs_buyhold": {
+      "observed_dSharpe": 0.14,
+      "ci95": [
+        -0.6466,
+        0.9347
+      ],
+      "p_two_sided": 0.691,
+      "n_days": 1269
+    },
+    "combined_vs_baseline": {
+      "observed_dSharpe": 0.0495,
+      "ci95": [
+        -0.4265,
+        0.533
+      ],
+      "p_two_sided": 0.8458,
+      "n_days": 1269
+    },
+    "overlay_vs_baseline": {
+      "observed_dSharpe": 0.0092,
+      "ci95": [
+        -0.1555,
+        0.1788
+      ],
+      "p_two_sided": 0.9044,
+      "n_days": 1211
+    }
+  },
+  "psr_vs_zero": {
+    "baseline": 0.9347,
+    "combined": 0.9464,
+    "overlay": 0.904
+  },
+  "deflated_sharpe": {
+    "n_trials": 14,
+    "expected_max_sharpe_annualized": 0.597,
+    "DSR_baseline": 0.6479,
+    "DSR_combined": 0.6826
+  }
+}
