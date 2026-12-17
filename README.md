@@ -22,7 +22,7 @@ and negative results reported instead of tuned away.
 Five things a reviewer should know up front:
 
 1. **The data source's price proxy silently broke in 2026** — reserve_usd is computed
-   with a frozen constant (88,847.1) all year. Caught by cross-validating against
+   with a frozen constant (88,847.1) in the July snapshot (since then corrected). Caught by cross-validating against
    Coinbase closes; all results use real prices. Details below.
 2. **Two features have the "wrong" sign in this sample** (exchange netflow, MVRV).
    They are reported as-is; flipping signs on the sample that revealed them would be
