@@ -27,8 +27,8 @@ Five things a reviewer should know up front:
 2. **Two features have the "wrong" sign in this sample** (exchange netflow, MVRV).
    They are reported as-is; flipping signs on the sample that revealed them would be
    in-sample fitting.
-3. **TDA has zero 1-day predictive power (IC ≈ 0) but real 21-day power (IC 0.06–0.10)**
-   — an early-warning indicator, not short-horizon alpha, consistent with Gidea & Katz (2018).
+3. **TDA has zero 1-day predictive power (IC ≈ 0) and inconclusive 21-day power (IC 0.06–0.10)**
+   — The 21-day returns overlap, leaving about 57 independent periods, and the 95% block-bootstrap intervals include zero. The sign is consistent with Gidea & Katz (2018), but this is a hypothesis, not a finding.
 4. **None of the Sharpe differences are statistically significant** (block bootstrap
    p ≥ 0.69; deflated Sharpe ≈ 0.65). The headline table is descriptive, not proof —
    quantified in the significance experiment below.
