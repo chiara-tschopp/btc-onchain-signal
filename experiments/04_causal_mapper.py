@@ -10,7 +10,7 @@ Pre-committed design, fixed before evaluation:
     (their forward returns are unknown at refit time).
   - Live assignment: nearest node centroid (Euclidean, in the 7-feature space).
   - Position: long if assigned node's training stat > 0, flat otherwise.
-    1-day execution lag, 10 bps/side. Nodes with < 5 members get stat = NaN;
+    signal at close t earns t -> t+1, 10 bps/side. Nodes with < 5 members get stat = NaN;
     days assigned to a NaN node inherit the previous position (no signal).
 """
 import sys

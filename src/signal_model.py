@@ -8,7 +8,9 @@ Pipeline
 3. Transform features to stationary series, z-score on a rolling
    *past-only* window, orient by economic prior sign.
 4. Composite signal = equal-weight mean of oriented z-scores.
-5. Long/flat position, executed with a 1-day lag, fees applied on turnover.
+5. Long/flat position: score at close t earns the t -> t+1 return, fees on
+   turnover. The default assumes a fill AT close t, the same close that
+   completes the data; `delay` adds full days before the fill (experiment 09).
 6. Diagnostics: per-feature information coefficient (IC), backtest stats.
 
 No parameter is fitted on returns: signs are economic priors, weights are
@@ -124,18 +126,23 @@ def backtest_long_flat(
     score: pd.Series,
     price: pd.Series,
     fee_bps: float = FEE_BPS_PER_SIDE,
+    delay: int = 0,
 ) -> BacktestResult:
     """
     Long when score > 0, flat otherwise.
 
     Timing: score at t uses data up to day t; position is held over the
     return from close t to close t+1 (position = signal.shift(1) vs
-    same-day return). No look-ahead.
+    same-day return), so the signal never sees the return it predicts.
+
+    Execution caveat: with delay=0 the fill is assumed AT close t, although
+    the score needs data that is only complete at close t. That fill is not
+    achievable live, so delay=0 is optimistic. delay=d fills at close t+d.
     """
     ret = np.log(price).diff()
     target = (score > 0).astype(float)
     target[score.isna()] = np.nan
-    position = target.shift(1)              # trade at next close
+    position = target.shift(1 + delay)      # fill at close t + delay
     turnover = position.diff().abs().fillna(0.0)
     strat = position * ret - turnover * fee_bps / 1e4
     strat = strat.dropna()
@@ -166,10 +173,12 @@ def backtest_long_flat(
 
 
 def backtest_positions(target: pd.Series, price: pd.Series,
-                       fee_bps: float = FEE_BPS_PER_SIDE) -> dict:
-    """Generic fractional-position backtest; target(t) earns the t -> t+1 return."""
+                       fee_bps: float = FEE_BPS_PER_SIDE,
+                       delay: int = 0) -> dict:
+    """Generic fractional-position backtest; target(t) earns the
+    t+delay -> t+delay+1 return (fill at close t+delay)."""
     ret = np.log(price).diff()
-    position = target.shift(1)
+    position = target.shift(1 + delay)
     turnover = position.diff().abs().fillna(0.0)
     strat = (position * ret - turnover * fee_bps / 1e4).dropna()
 

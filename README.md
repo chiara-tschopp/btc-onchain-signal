@@ -5,7 +5,7 @@ with **zero parameters fitted on returns**: feature signs are economic priors,
 weights are equal. On top of it, a topological data analysis (TDA) layer —
 persistent homology as a causal crash-warning feature, Mapper as an exploratory
 regime map. The point of this repo is not the Sharpe; it is the research process:
-data validation against an independent source, strict no-look-ahead construction,
+data validation against an independent source, signals built from past data only,
 and negative results reported instead of tuned away.
 
 ## TL;DR (Dec 2022 – Jul 2026, net of 10 bps/side, real Coinbase prices)
@@ -19,7 +19,7 @@ and negative results reported instead of tuned away.
 
 ![Equity curves](results/tda_equity_comparison.png)
 
-Four things a reviewer should know up front:
+Five things a reviewer should know up front:
 
 1. **The data source's price proxy silently broke in 2026** — reserve_usd is computed
    with a frozen constant (88,847.1) all year. Caught by cross-validating against
@@ -32,6 +32,9 @@ Four things a reviewer should know up front:
 4. **None of the Sharpe differences are statistically significant** (block bootstrap
    p ≥ 0.69; deflated Sharpe ≈ 0.65). The headline table is descriptive, not proof —
    quantified in the significance experiment below.
+5. **The headline assumes a fill at the same close that completes the data**, which is
+   not achievable live. Filling one day later cuts the baseline Sharpe from 0.80 to
+   0.35, below buy & hold — see the execution-delay experiment below.
 
 ## Repository map
 
@@ -48,7 +51,8 @@ Four things a reviewer should know up front:
 │   ├── 05_norm_slope.py       #   norm slope vs level (negative result)
 │   ├── 06_hysteresis.py       #   hysteresis band (cost-regime dependent)
 │   ├── 07_walkforward_combiner.py # fitted vs fit-free (tie; priors win on cost)
-│   └── 08_significance.py     #   block bootstrap + deflated Sharpe (nothing significant)
+│   ├── 08_significance.py     #   block bootstrap + deflated Sharpe (nothing significant)
+│   └── 09_execution_delay.py  #   fills 1-2 days later (headline is fragile)
 ├── scripts/                   # data acquisition
 │   ├── download_data.py       #   on-chain JSONs from the source repo
 │   └── fetch_prices.py        #   BTC-USD daily closes from Coinbase (no key)
@@ -102,7 +106,10 @@ non-stationarity, price leakage, or short history — rationale in comments):
 
 Pipeline: stationarize → rolling 90-day z-score (**past data only**, winsorized ±3)
 → multiply by prior sign → equal-weight mean = composite score → long if score > 0,
-flat otherwise, **executed with a 1-day lag**, 10 bps/side on turnover.
+flat otherwise, 10 bps/side on turnover. The score at close t earns the t → t+1 return,
+so the signal never sees the return it predicts — but this assumes a **fill at close t
+itself**, the same close that completes the data. That is optimistic; the
+execution-delay experiment measures by how much.
 
 1-day Spearman ICs (oriented): stablecoin netflow +0.054, ΔOI +0.051, Coinbase
 premium +0.037, taker ratio +0.016, composite +0.029. Exchange netflow is **−0.039**
@@ -304,16 +311,41 @@ noise benchmark is only 65%/68%.
 
 The honest read of the whole repo, quantified: 3.6 years of daily data cannot
 distinguish Sharpe differences of this size. Every equity-curve comparison
-above is *descriptive*; the drawdown reductions and the sign/horizon structure
-of the ICs are the more robust findings. This is precisely why the live
+above is *descriptive*, and the baseline's drawdown reduction mostly disappears
+with a one-day execution delay (experiment 09). This is precisely why the live
 forward log exists — accumulating the only evidence that can settle it.
+
+### Experiment: execution delay — the headline is fragile
+
+`experiments/09_execution_delay.py`. The backtest fills at close t, but the score at t
+needs data that is only complete at close t, so that fill is not achievable live. This
+reruns the same signals with fills one and two full days later, nothing else changed.
+It is a robustness check added after the other results were known, not a pre-committed
+hypothesis; every delay tested is shown.
+
+Net of 10 bps/side, identical dates (Jan 2023 – Jul 2026; buy & hold Sharpe 0.67):
+
+| Sharpe (max drawdown) | Same close | +1 day | +2 days |
+|---|---|---|---|
+| Baseline | 0.80 (−30.6%) | **0.35 (−49.4%)** | 0.56 (−32.3%) |
+| Combined (+TDA) | 0.85 (−28.5%) | 0.54 (−36.9%) | 0.33 (−43.6%) |
+
+Read: with one day of delay both versions fall below buy & hold, and most of the
+baseline's drawdown reduction disappears. The drop is itself noisy — block bootstrap
+of the baseline difference: +0.44, 95% CI [−0.29, +1.17], p = 0.23 — and the baseline
+doing better at two days than at one has no economic explanation. So this does not
+prove the edge is fake; it shows the data cannot establish that it is real.
+
+A full day is harsher than live trading, where the delay would be hours. Daily closes
+cannot resolve that. The right test is hourly prices with fills after each data
+source's actual publication time.
 
 ## Honest limitations
 
 - ~1,300 daily observations ≈ 1.5 regimes; nothing here is statistically settled —
   now quantified in the significance experiment (bootstrap p ≥ 0.69 throughout).
-- Daily on-chain data finalizes at the UTC close; live execution carries data latency
-  the backtest ignores.
+- Daily on-chain data finalizes at the UTC close, but the backtest fills at that same
+  close. One day of delay cuts the baseline Sharpe from 0.80 to 0.35 (experiment 09).
 - Turnover (~0.25 flips/day) is high for a binary daily rule; the hysteresis
   experiment (below/above) shows a band only pays for itself at ~20 bps+ costs.
 - With ~10 TDA variants available, trying all and keeping the best would be data
@@ -322,7 +354,7 @@ forward log exists — accumulating the only evidence that can settle it.
 
 ## Next steps
 
-Vol-targeted sizing. (Done: TDA sizing overlay; causal Mapper — negative;
+Hourly prices with fills after actual data publication times. Vol-targeted sizing. (Done: TDA sizing overlay; causal Mapper — negative;
 norm slope — negative; hysteresis — cost-dependent; fitted combiner — tie;
 significance layer — nothing statistically settled, as expected.)
 

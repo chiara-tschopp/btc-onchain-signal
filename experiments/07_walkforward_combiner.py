@@ -11,7 +11,7 @@ Pre-committed design (fixed before evaluation):
   - Target: 1 if next-day log return > 0 else 0.
   - Walk-forward: expanding window, min 500 training days, refit every 63 days.
     Training excludes the final day (its forward return is unknown at refit).
-  - Position: long if predicted P(up) > 0.5, flat otherwise. 1-day lag,
+  - Position: long if predicted P(up) > 0.5, flat otherwise. signal at close t earns t -> t+1,
     10 bps/side. Benchmark: fit-free combined composite, identical dates.
   - Also reported: coefficient evolution across refits. Positive coefficient
     = the fit agrees with the economic prior (features are pre-oriented).

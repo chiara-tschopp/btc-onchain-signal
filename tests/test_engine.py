@@ -44,3 +44,13 @@ def test_backtest_no_position_no_pnl():
     price = pd.Series(100 * np.exp(np.cumsum(rng.normal(0, 0.02, 200))), index=IDX)
     r = backtest_positions(pd.Series(0.0, index=IDX), price, fee_bps=10)
     assert float(r["returns"].abs().sum()) == 0.0
+
+
+def test_execution_delay_shifts_fill_by_full_days():
+    # price doubles on day index 3 only; signal fires at close of index 2
+    price = pd.Series([100.0, 100.0, 100.0, 200.0, 200.0, 200.0], index=IDX[:6])
+    target = pd.Series([0.0, 0.0, 1.0, 1.0, 1.0, 1.0], index=IDX[:6])
+    same_close = backtest_positions(target, price, fee_bps=0)["returns"]
+    next_close = backtest_positions(target, price, fee_bps=0, delay=1)["returns"]
+    assert abs(same_close.sum() - np.log(2.0)) < 1e-12   # caught the jump
+    assert abs(next_close.sum()) < 1e-12                 # filled too late

@@ -1,0 +1,64 @@
+{
+  "n_days": 1267,
+  "window": [
+    "2023-01-19",
+    "2026-07-08"
+  ],
+  "buy_and_hold": {
+    "sharpe": 0.6731,
+    "cagr": 0.3712,
+    "max_drawdown": -0.5308
+  },
+  "baseline": {
+    "delay_0d": {
+      "sharpe": 0.7979,
+      "cagr": 0.2928,
+      "max_drawdown": -0.3057
+    },
+    "delay_1d": {
+      "sharpe": 0.3536,
+      "cagr": 0.1288,
+      "max_drawdown": -0.494
+    },
+    "delay_2d": {
+      "sharpe": 0.5584,
+      "cagr": 0.2036,
+      "max_drawdown": -0.3234
+    },
+    "bootstrap_delay0_minus_delay1": {
+      "observed_dSharpe": 0.4443,
+      "ci95": [
+        -0.2904,
+        1.1703
+      ],
+      "p_two_sided": 0.2338,
+      "n_days": 1267
+    }
+  },
+  "combined": {
+    "delay_0d": {
+      "sharpe": 0.8474,
+      "cagr": 0.3061,
+      "max_drawdown": -0.2849
+    },
+    "delay_1d": {
+      "sharpe": 0.5357,
+      "cagr": 0.1867,
+      "max_drawdown": -0.3694
+    },
+    "delay_2d": {
+      "sharpe": 0.3305,
+      "cagr": 0.1168,
+      "max_drawdown": -0.4357
+    },
+    "bootstrap_delay0_minus_delay1": {
+      "observed_dSharpe": 0.3117,
+      "ci95": [
+        -0.4502,
+        1.0785
+      ],
+      "p_two_sided": 0.4302,
+      "n_days": 1267
+    }
+  }
+}
