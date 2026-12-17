@@ -265,6 +265,14 @@ the returns it will later be scored against. This is the record no backtest can
 substitute for. The daily data refresh stays ephemeral in CI — only the log is
 committed, so the repo's pinned input snapshot stays pinned.
 
+**Gap, July to December 2026.** The log holds no rows between 8 July and mid-December
+2026. After the scripts moved to `scripts/`, refreshed data was saved to the wrong
+folder, so every run saw the July snapshot, reported "already logged" and ended green.
+GitHub then paused the schedule in September because the repo was inactive. The missing
+days are **not** back-filled, since they could not be proven to be out-of-sample. Runs
+now fail if the newest data is more than three days old, and unfinished UTC days are
+never logged.
+
 ### Experiment: walk-forward fitted combiner — fitting does not beat the priors
 
 `experiments/07_walkforward_combiner.py`. The capstone question: with ~1,300

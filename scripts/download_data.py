@@ -16,7 +16,7 @@ FILES = [
     "btc_exchange_reserve_usd",
 ]
 
-data_dir = Path(__file__).parent / "data"
+data_dir = Path(__file__).resolve().parents[1] / "data"   # repo root, where src/ reads from
 data_dir.mkdir(exist_ok=True)
 
 for name in FILES:

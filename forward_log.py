@@ -22,6 +22,7 @@ import numpy as np
 import pandas as pd
 
 LOG = ROOT / "live" / "forward_log.csv"
+MAX_AGE_DAYS = 3
 
 
 def refresh_data() -> None:
@@ -46,8 +47,12 @@ def compute_row() -> dict:
     inst = instability(tda)
     mult = multiplier(inst)
 
-    t = score_base.dropna().index[-1]
     now = datetime.now(timezone.utc)
+    # Only finished UTC days: the source already publishes partial values for
+    # today, and a logged row is never revised.
+    done = score_base.dropna()
+    done = done[done.index.date < now.date()]
+    t = done.index[-1]
     tb = float(score_base.loc[t] > 0)
     return {
         "data_date": t.date().isoformat(),
@@ -83,6 +88,9 @@ if __name__ == "__main__":
     if "--no-refresh" not in sys.argv:
         refresh_data()
     row = compute_row()
-    if row["data_age_days"] > 3:
-        print(f"WARNING: on-chain data is {row['data_age_days']} days stale")
+    if row["data_age_days"] > MAX_AGE_DAYS:
+        # Fail loudly. A stale run used to end green with "already logged",
+        # which hid a wrong download path from July to December 2026.
+        sys.exit(f"ERROR: newest data is {row['data_age_days']} days old "
+                 f"(limit {MAX_AGE_DAYS}) - refresh did not reach data/")
     append_row(row)

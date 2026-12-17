@@ -14,7 +14,7 @@ BASE = "https://api.exchange.coinbase.com/products/BTC-USD/candles"
 START = date(2022, 12, 1)
 CHUNK_DAYS = 300
 
-data_dir = Path(__file__).parent / "data"
+data_dir = Path(__file__).resolve().parents[1] / "data"   # repo root, where src/ reads from
 data_dir.mkdir(exist_ok=True)
 
 rows: dict[int, float] = {}
